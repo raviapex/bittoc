@@ -34,6 +34,12 @@ import shutil
 
 init(autoreset=True)
 
+PROJECT_DIR = Path(__file__).resolve().parent
+GHIDRA_INSTALL_DIR = "/snap/ghidra/current/ghidra"
+PYGHIDRA_PYTHON = os.path.expanduser("~/.config/ghidra/ghidra_12.1.2_PUBLIC/venv/bin/python3")
+GHIDRA_PROJECT_DIR = PROJECT_DIR / "ghidra-project"
+GHIDRA_PROJECT = GHIDRA_PROJECT_DIR / "new_project"
+
 def print_banner():
     banner=Fore.RED+r""" 
               _               _                 ______   ______   _______   
@@ -57,9 +63,17 @@ print(Fore.LIGHTYELLOW_EX+"[*] Enter the name of the executable(along with path)
 path=input().strip().strip("\'").strip("\"")
 path = Path(path).expanduser().absolute()
 
+if not path.is_file():
+    print(Fore.RED + f"[-] Input file not found: {path}")
+    sys.exit(1)
+
+if not os.access(path, os.X_OK):
+    print(Fore.RED + f"[-] Input file is not executable: {path}")
+    sys.exit(1)
+
 #Initialising paths
 file_name = path.name
-script_path=os.path.expanduser("~/Desktop/Automated-Binary-Decompilation-Pipeline/GhidraScript.py")
+script_path = PROJECT_DIR / "GhidraScript.py"
 project_path=os.path.expanduser("~")
 
 #Required for usage of paths of different files
@@ -74,22 +88,17 @@ if(os.path.exists(LLM_stuff.target_workspace)):
         case "1":
             print(Fore.LIGHTYELLOW_EX+"[*] Deleting the pre-existing directory...")
             shutil.rmtree(os.path.expanduser(LLM_stuff.target_workspace))
-            cmd1 = f"/snap/ghidra/current/ghidra_12.1_PUBLIC/support/pyghidraRun --headless {project_path} new_project -import {path} -overwrite"
+            GHIDRA_PROJECT_DIR.mkdir(parents=True, exist_ok=True)
+            shutil.rmtree(GHIDRA_PROJECT, ignore_errors=True)
+            cmd = [PYGHIDRA_PYTHON, "-m", "pyghidra.ghidra_launch", "--install-dir", GHIDRA_INSTALL_DIR, "ghidra.app.util.headless.AnalyzeHeadless", str(GHIDRA_PROJECT_DIR), GHIDRA_PROJECT.name, "-import", str(path), "-overwrite", "-scriptPath", str(PROJECT_DIR), "-postScript", script_path.name]
 
-            cmd2 = f"/snap/ghidra/current/ghidra_12.1_PUBLIC/support/pyghidraRun --headless {project_path} new_project -process {file_name} -postScript {script_path}"
-
-            print(Fore.LIGHTYELLOW_EX+"[*] Importing the file in Ghidra...")
-            result1=subprocess.run(cmd1, shell=True, capture_output=True, text=True)
-            if result1.returncode==0:
-                print(Fore.GREEN+"[+] Import was Successful...")
-            print(Fore.LIGHTYELLOW_EX+"[*] Running Ghidra Headless Analyzer and Extractor...")
-            result2=subprocess.run(cmd2, shell=True, capture_output=True, text=True)
-            if result2.returncode==0:
-                print(Fore.GREEN+"[+] Analysis and Extraction was Successful...")
-            
-            if(result1.returncode!=0 or result2.returncode!=0):
-                print(result1.stderr)
-                print(result2.stderr)
+            print(Fore.LIGHTYELLOW_EX+"[*] Importing and analyzing the file in Ghidra...")
+            result=subprocess.run(cmd, capture_output=True, text=True, env={**os.environ, "AUTOBDP_PROJECT_DIR": str(PROJECT_DIR)})
+            if result.returncode==0:
+                print(Fore.GREEN+"[+] Analysis and extraction was successful...")
+            else:
+                print(Fore.RED + result.stdout)
+                print(Fore.RED + result.stderr)
                 sys.exit(1)
             
                 
@@ -98,22 +107,16 @@ if(os.path.exists(LLM_stuff.target_workspace)):
             
 
 else:
-    cmd1 = f"/snap/ghidra/current/ghidra_12.1_PUBLIC/support/pyghidraRun --headless {project_path} new_project -import {path} -overwrite"
+    GHIDRA_PROJECT_DIR.mkdir(parents=True, exist_ok=True)
+    cmd = [PYGHIDRA_PYTHON, "-m", "pyghidra.ghidra_launch", "--install-dir", GHIDRA_INSTALL_DIR, "ghidra.app.util.headless.AnalyzeHeadless", str(GHIDRA_PROJECT_DIR), GHIDRA_PROJECT.name, "-import", str(path), "-overwrite", "-scriptPath", str(PROJECT_DIR), "-postScript", script_path.name]
 
-    cmd2 = f"/snap/ghidra/current/ghidra_12.1_PUBLIC/support/pyghidraRun --headless {project_path} new_project -process {file_name} -postScript {script_path}"
-
-    print(Fore.LIGHTYELLOW_EX+"[*] Importing the file in Ghidra...")
-    result1=subprocess.run(cmd1, shell=True, capture_output=True, text=True)
-    if result1.returncode==0:
-        print(Fore.GREEN+"[+] Import Successful...")
-    print(Fore.LIGHTYELLOW_EX+"[*] Running Ghidra Headless Analyzer and Extractor...")
-    result2=subprocess.run(cmd2, shell=True, capture_output=True, text=True)
-    if result2.returncode==0:
-        print(Fore.GREEN+"[+] Analysis and Extraction was Successful...")
-    
-    if(result1.returncode!=0 or result2.returncode!=0):
-        print(result1.stderr)
-        print(result2.stderr)
+    print(Fore.LIGHTYELLOW_EX+"[*] Importing and analyzing the file in Ghidra...")
+    result=subprocess.run(cmd, capture_output=True, text=True, env={**os.environ, "AUTOBDP_PROJECT_DIR": str(PROJECT_DIR)})
+    if result.returncode==0:
+        print(Fore.GREEN+"[+] Analysis and extraction was successful...")
+    else:
+        print(Fore.RED + result.stdout)
+        print(Fore.RED + result.stderr)
         sys.exit(1)
 
 if(option1!="2"):

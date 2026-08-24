@@ -29,10 +29,11 @@ from ghidra.program.model.listing import CodeUnitFormat
 import re
 import subprocess
 
+PROJECT_DIR = os.environ.get("AUTOBDP_PROJECT_DIR", os.getcwd())
 prgm_name = currentProgram.getName()
-target_dir = os.path.expanduser(f"~/Desktop/{prgm_name}_folder")
-C_dir = os.path.expanduser(f"~/Desktop/{prgm_name}_folder/C_code")
-asmbly_dir = os.path.expanduser(f"~/Desktop/{prgm_name}_folder/asmbly_code")
+target_dir = os.path.join(PROJECT_DIR, f"{prgm_name}_folder")
+C_dir = os.path.join(target_dir, "C_code")
+asmbly_dir = os.path.join(target_dir, "asmbly_code")
 
 prgm_path = currentProgram.getExecutablePath()
 
@@ -137,8 +138,8 @@ for func in functions_iterator:
     if currentProgram.getMemory().getBlock(func.getEntryPoint()).getName() in [".plt", "EXTERNAL"]:
         continue
 
-    path_file_C_code=os.path.expanduser(f"~/Desktop/{prgm_name}_folder/C_code/{name}.txt")
-    path_file_asmbly=os.path.expanduser(f"~/Desktop/{prgm_name}_folder/asmbly_code/{name}_asmbly.txt")
+    path_file_C_code = os.path.join(C_dir, f"{name}.txt")
+    path_file_asmbly = os.path.join(asmbly_dir, f"{name}_asmbly.txt")
     
     instructions = currentProgram.getListing().getInstructions(func.getBody(), True)
        

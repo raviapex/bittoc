@@ -1,0 +1,17 @@
+__pycache__
+*.py[code]
+*.env
+*$py.class
+venv/
+.venv/
+ghidra-master/
+snap/
+.ghidra-project/
+ghidra-project/
+*.gpr
+*.rep/
+.vscode/
+.DS_Store
+*.log
+*.save
+*.tcd

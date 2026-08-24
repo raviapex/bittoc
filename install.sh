@@ -27,19 +27,12 @@ fi
 
 REAL_USER=${SUDO_USER:-$USER}
 REAL_HOME=$(eval echo "~$REAL_USER")
-PROJECT_DIR="$REAL_HOME/Desktop/Automated-Binary-Decompilation-Pipeline"
-
-# Code to copy to the Desktop (if not already there)
-CURRENT_DIR="$PWD"
-if [[ "$CURRENT_DIR" != *Desktop* ]]; then
-    echo "[-] I thought I told you to install in the Desktop Directory. Fine... I'll do it myself."
-    echo "[*] Copying all the files to $REAL_HOME/Desktop/"
-    mv "$CURRENT_DIR" "$REAL_HOME/Desktop/"
-fi
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Code to check for Ghidra
-DIR="/snap/ghidra/current/"
-if [ -d "$DIR" ]; then 
+GHIDRA_HEADLESS="/snap/ghidra/current/ghidra/support/pyghidraRun"
+GHIDRA_INSTALL_DIR="/snap/ghidra/current/ghidra"
+if [ -x "$GHIDRA_HEADLESS" ]; then
     echo "[+] Ghidra installation verified."
 else
     echo "[-] Ghidra is not installed correctly. Use 'sudo snap install ghidra'"
@@ -56,12 +49,10 @@ gzip -f /usr/local/share/man/man1/AutoBDP.1
 echo "[*] Installing python dependencies..."
 apt-get update -y
 apt-get install -y python3-colorama
-apt-get install pip
-apt-get install python3-venv
-apt-get install default-jdk
+apt-get install -y python3-pip python3-venv default-jdk strace
 sudo -u "$REAL_USER" pip install --user google-genai --break-system-packages
 echo "[*] Setting up Ghidra Headless Mode"
-sudo -u "$REAL_USER" /snap/ghidra/current/ghidra_12.1_PUBLIC/support/pyghidraRun --headless
+sudo -u "$REAL_USER" "$GHIDRA_HEADLESS" --headless "$GHIDRA_INSTALL_DIR" --help >/dev/null
 
 # Code to fix the Gemini API Key
 echo "[*] Configuring Gemini API Key..."

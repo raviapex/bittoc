@@ -41,6 +41,7 @@ c_output_from_LLM = ""
 binary_path = ""
 trace_output = ""
 cmpr_file_path = ""
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 def init_path(file_name):
@@ -48,7 +49,7 @@ def init_path(file_name):
 
 
     prgm_name=file_name
-    target_workspace = os.path.expanduser(f"~/Desktop/{prgm_name}_folder")
+    target_workspace = os.path.join(PROJECT_DIR, f"{prgm_name}_folder")
     memory_header_path = os.path.join(target_workspace, "global_memory.h")
     c_output_from_LLM = os.path.join(target_workspace, "LLM_output.c")
     binary_path = os.path.join(target_workspace, "LLM_output")
